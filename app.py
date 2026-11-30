@@ -3,7 +3,8 @@ import base64, hashlib, hmac, io, os, sqlite3
 from pathlib import Path
 import pandas as pd
 import streamlit as st
-from bsp_guard import auth_configured, portal_link_html, require_access
+import sugo
+from bsp_guard import auth_configured, help_html, portal_link_html, require_access
 from core import (Store, load_workbook, build_plan, origin, export_columns, export_rows,
                   today, dec, valid_month, json_dump, CONTACT, MARGIN, DATE)
 from exports import make_excel, make_pdf, ft, display_rows
@@ -71,7 +72,8 @@ div.stButton>button[kind="primary"],div.stDownloadButton>button{{background:{YEL
     st.markdown(f"""<div class="topbar"><div class="topbar-in">
       <img src="data:image/png;base64,{asset64('logo_ui.png')}" alt="Bábolna Sped">
       <div class="crumb">{portal_link_html()}<span class="sep">/</span>
-      <span class="cur">Jutalékelszámolás</span></div></div></div>""",unsafe_allow_html=True)
+      <span class="cur">Jutalékelszámolás</span></div>
+      {help_html(sugo.CIM, sugo.BEVEZETO, sugo.FEJEZETEK, sugo.LABLEC)}</div></div>""",unsafe_allow_html=True)
 
 def kpi(col,label,value,sub="",style=""):
     col.markdown(f'<div class="kpi {style}"><span class="l">{label}</span><span class="v">{value}</span>'

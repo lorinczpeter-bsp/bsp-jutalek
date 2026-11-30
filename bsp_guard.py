@@ -191,6 +191,87 @@ def portal_link_html(label: str = 'Alkalmazások') -> str:
             f'style="color:#fff;text-decoration:none">{html.escape(label)}</a>')
 
 
+def _inline(text: str) -> str:
+    """Egyszerű kiemelés a súgószövegben: **félkövér** és `kód`; minden más HTML-ként escape-elve."""
+    import re
+
+    t = html.escape(str(text), quote=False)
+    t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t)
+    return re.sub(r'`(.+?)`', r'<code>\1</code>', t)
+
+
+HELP_CSS = f'''<style>
+.bsp-help-btn{{margin-left:auto;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;
+  padding:8px 14px;font:inherit;font-size:14px;line-height:1.2}}
+.bsp-help-btn:hover{{background:rgba(255,255,255,.16)}}
+.bsp-help-btn .q{{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;
+  background:{YELLOW};color:{NAVY};font-weight:700;font-size:13px;line-height:1}}
+.bsp-help{{position:fixed;inset:0 0 0 auto;margin:0;width:min(640px,100vw);height:100vh;max-height:100vh;
+  border:0;padding:0;background:#fff;color:#1F2937;box-shadow:-12px 0 40px rgba(42,55,86,.18);overflow:hidden}}
+.bsp-help::backdrop{{background:rgba(20,27,45,.45)}}
+.bsp-help .hd{{background:{NAVY};color:#fff;padding:18px 22px 16px;display:flex;align-items:flex-start;gap:14px}}
+.bsp-help .hd .t{{flex:1}}
+.bsp-help .hd .k{{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:{YELLOW};font-weight:600}}
+.bsp-help .hd h2{{margin:2px 0 0!important;padding:0!important;color:#fff!important;font-size:22px!important;
+  font-family:Montserrat,sans-serif!important}}
+.bsp-help .x{{cursor:pointer;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);
+  border-radius:10px;padding:7px 12px;font:inherit;font-size:14px}}
+.bsp-help .x:hover{{background:rgba(255,255,255,.2)}}
+.bsp-help .bd{{height:calc(100vh - 82px);overflow-y:auto;padding:18px 22px 40px;font-size:14.5px;line-height:1.55}}
+.bsp-help .intro{{background:#FBF7D9;border:1px solid #E9DC7A;border-radius:12px;padding:12px 14px;
+  color:{NAVY};margin:0 0 16px}}
+.bsp-help .toc{{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}}
+.bsp-help .toc a{{font-size:12.5px;color:{NAVY};background:#F4F5F8;border:1px solid {BORDER};border-radius:999px;
+  padding:3px 10px;text-decoration:none}}
+.bsp-help section{{border:1px solid {BORDER};border-radius:12px;padding:12px 16px 6px;margin:0 0 12px}}
+.bsp-help section h3{{margin:0 0 4px!important;padding:0!important;font-size:16px!important;color:{NAVY}!important;
+  font-family:Montserrat,sans-serif!important;display:flex;align-items:center;gap:8px}}
+.bsp-help section h3 .tag{{font-family:Fira,sans-serif;font-weight:500;font-size:11.5px;color:{MUTED};
+  background:#F4F5F8;border-radius:999px;padding:1px 8px}}
+.bsp-help section p{{margin:0 0 8px}}
+.bsp-help ul,.bsp-help ol{{margin:0 0 8px;padding-left:22px}} .bsp-help li{{margin:0 0 3px}}
+.bsp-help code{{background:#F4F5F8;border-radius:4px;padding:0 4px;font-size:13px}}
+.bsp-help .ft{{color:{MUTED};font-size:12.5px;margin-top:14px}}
+</style>'''
+
+
+def help_html(app_name: str, intro: str, sections: list[dict], footer: str = '', label: str = 'Súgó') -> str:
+    """A felső sáv jobb oldali „Súgó” gombja és a hozzá tartozó, jobbról becsúszó műveleti leírás.
+
+    A ``portal_link_html()`` mellé, a felső sáv flex-sorának VÉGÉRE kell tenni. Tisztán HTML (popover),
+    ezért a megnyitás nem futtatja újra az appot, és a szűrők, feltöltött fájlok megmaradnak.
+    Bezárás: a „Bezárás” gomb, Esc, vagy kattintás a panelen kívülre.
+
+    ``sections`` elemei: ``{'cim': str, 'tipus': str (pl. „fül”, opcionális), 'szoveg': str (opcionális),
+    'pontok': [str, ...] (opcionális), 'szamozott': bool (lépések számozott listában)}``. A szövegekben **félkövér** és `kód` használható.
+    """
+    import re
+
+    def anchor(i):
+        return f'bsp-help-{i}'
+
+    toc = ''.join(f'<a href="#{anchor(i)}">{_inline(s["cim"])}</a>' for i, s in enumerate(sections))
+    body = []
+    for i, s in enumerate(sections):
+        tag = f'<span class="tag">{_inline(s["tipus"])}</span>' if s.get('tipus') else ''
+        txt = f'<p>{_inline(s["szoveg"])}</p>' if s.get('szoveg') else ''
+        pts = ''.join(f'<li>{_inline(x)}</li>' for x in s.get('pontok', []))
+        lst = 'ol' if s.get('szamozott') else 'ul'
+        body.append(f'<section id="{anchor(i)}"><h3>{_inline(s["cim"])}{tag}</h3>{txt}'
+                    + (f'<{lst}>{pts}</{lst}>' if pts else '') + '</section>')
+    ft = f'<div class="ft">{_inline(footer)}</div>' if footer else ''
+    html_out = (f'{HELP_CSS}<button class="bsp-help-btn" popovertarget="bsp-help" popovertargetaction="toggle" '
+                f'type="button"><span class="q">?</span>{html.escape(label)}</button>'
+                f'<div id="bsp-help" class="bsp-help" popover="auto"><div class="hd"><div class="t">'
+                f'<div class="k">Súgó · műveleti leírás</div><h2>{html.escape(app_name)}</h2></div>'
+                f'<button class="x" popovertarget="bsp-help" popovertargetaction="hide" type="button">'
+                f'Bezárás ✕</button></div><div class="bd"><div class="intro">{_inline(intro)}</div>'
+                f'<div class="toc">{toc}</div>{"".join(body)}{ft}</div></div>')
+    # a Streamlit markdown a sorközöket bekezdésnek venné: egy sorba fűzzük
+    return re.sub(r'\s*\n\s*', ' ', html_out)
+
+
 @st.cache_data(show_spinner=False)
 def _logo64() -> str:
     """A repó assets/logo_ui.png fájlja base64-ben (ha nincs, üres)."""
