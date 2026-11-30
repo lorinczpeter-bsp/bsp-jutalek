@@ -3,6 +3,7 @@ import base64, hashlib, hmac, io, os, sqlite3
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+from bsp_guard import auth_configured, portal_link_html, require_access
 from core import (Store, load_workbook, build_plan, origin, export_columns, export_rows,
                   today, dec, valid_month, json_dump, CONTACT, MARGIN, DATE)
 from exports import make_excel, make_pdf, ft, display_rows
@@ -69,7 +70,7 @@ div.stButton>button[kind="primary"],div.stDownloadButton>button{{background:{YEL
 </style>""",unsafe_allow_html=True)
     st.markdown(f"""<div class="topbar"><div class="topbar-in">
       <img src="data:image/png;base64,{asset64('logo_ui.png')}" alt="Bábolna Sped">
-      <div class="crumb"><span class="apps">Alkalmazások</span><span class="sep">/</span>
+      <div class="crumb">{portal_link_html()}<span class="sep">/</span>
       <span class="cur">Jutalékelszámolás</span></div></div></div>""",unsafe_allow_html=True)
 
 def kpi(col,label,value,sub="",style=""):
@@ -79,6 +80,9 @@ def kpi(col,label,value,sub="",style=""):
 brand()
 
 def auth():
+    if auth_configured():  # Google-belépés + jogosultság a portál táblájából (jelszó helyett)
+        require_access("jutalek")
+        return
     password=os.environ.get("JUTALEK_PASSWORD","")
     try:
         password=st.secrets.get("app_password",password)

@@ -41,3 +41,11 @@ A hónapbesorolások lekérdezése kötegelt. A Drive-tartalom csak változott m
 az archívumlista frissítése megmarad. Az új mentésekből hónaponként és személyenként a legutóbbi szükséges változatot olvassa,
 a régi archívumformátumok kompatibilitása mellett. A gyorsítótárak munkamenetenként különülnek el.
 A letöltési állapot lekérdezése csak folyamatban lévő letöltésnél ismétlődik.
+
+## Google-belépés (Bábolna Sped portál)
+
+Ha a Secretsben van `[auth]` szakasz, az app jelszó helyett Google-belépést kér, és a portál
+jogosultságtáblájában ellenőrzi, hogy a fiók elérheti-e a `jutalek` appot. A felső sáv „Alkalmazások”
+eleme a portálra visz. Szükséges Secrets-blokkok: `[auth]` (redirect_uri =
+`https://bsp-jutalek.streamlit.app/oauth2callback`) és `[portal]`, lásd a `bsp-portal` repó README-jét.
+Amíg nincs `[auth]`, a korábbi `app_password` védelem marad érvényben.
