@@ -4,6 +4,10 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import sugo
+import bsp_guard
+if not hasattr(bsp_guard, 'help_html'):  # Streamlit Cloud frissítés után a régi modul maradhat a memóriában
+    import importlib
+    importlib.reload(bsp_guard)
 from bsp_guard import auth_configured, help_html, portal_link_html, require_access
 from core import (Store, load_workbook, build_plan, origin, export_columns, export_rows,
                   today, dec, valid_month, json_dump, CONTACT, MARGIN, DATE)
