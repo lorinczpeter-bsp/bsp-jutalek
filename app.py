@@ -71,6 +71,10 @@ h2,h3{{font-size:22px!important}}
 .rate-strip{{padding:16px 20px;border:1px solid {BORDER};background:white;border-radius:12px;margin:14px 0}}
 div.stButton>button[kind="primary"],div.stDownloadButton>button{{background:{YELLOW};color:{NAVY};
     border:0;border-radius:10px;font-weight:600;min-height:44px}}
+.st-key-bsp_downloads,.st-key-bsp_saved_downloads{{margin-top:22px}}
+.st-key-bsp_downloads div.stDownloadButton>button,.st-key-bsp_saved_downloads div.stDownloadButton>button{{min-height:58px;border-radius:12px}}
+.st-key-bsp_downloads div.stDownloadButton p,.st-key-bsp_saved_downloads div.stDownloadButton p{{font-size:17px;font-weight:600}}
+.st-key-bsp_downloads [data-testid="stCaptionContainer"]{{text-align:center}}
 .foot{{color:{MUTED};font-size:12px;margin-top:28px;border-top:1px solid {BORDER};padding-top:10px}}
 </style>""",unsafe_allow_html=True)
     st.markdown(f"""<div class="topbar"><div class="topbar-in">
@@ -139,12 +143,14 @@ def download_status(job):
     if job.saved and job.reports:
         st.caption('Ha a letöltés nem indult el automatikusan, a kész fájlokat itt azonnal letöltheted:')
         stem = filename_stem(job.plan)
-        a,b = st.columns(2)
-        a.download_button('Mentett Excel letöltése',job.reports['report.xlsx'],stem+'.xlsx',
-            mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',on_click='ignore',
-            key='ready_x_'+job.snapshot['id'])
-        b.download_button('Mentett PDF letöltése',job.reports['report.pdf'],stem+'.pdf',
-            mime='application/pdf',on_click='ignore',key='ready_p_'+job.snapshot['id'])
+        with st.container(key='bsp_saved_downloads'):
+            _,a,b,_ = st.columns([1,2,2,1],gap='medium')
+            a.download_button('Mentett Excel letöltése',job.reports['report.xlsx'],stem+'.xlsx',
+                mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',on_click='ignore',
+                key='ready_x_'+job.snapshot['id'],icon=':material/table_view:',width='stretch')
+            b.download_button('Mentett PDF letöltése',job.reports['report.pdf'],stem+'.pdf',
+                mime='application/pdf',on_click='ignore',key='ready_p_'+job.snapshot['id'],
+                icon=':material/picture_as_pdf:',width='stretch')
 
 
 def downloads(plan,prefix):
@@ -168,11 +174,15 @@ def downloads(plan,prefix):
         jobs[key] = ExportJob(client, st.session_state.source_raw, st.session_state.source_name, frozen, plan)
     job = jobs[key]
     stem = filename_stem(plan)
-    a,b = st.columns(2)
-    a.download_button('Excel letöltése',lambda: job.download('xlsx'),stem+'.xlsx',
-        mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',key=key+'_x',on_click='ignore')
-    b.download_button('PDF letöltése',lambda: job.download('pdf'),stem+'.pdf',mime='application/pdf',key=key+'_p',on_click='ignore')
-    st.caption('Letöltéskor a kész Excel, PDF, forrás és hónapbesorolások automatikusan a Drive-ra mentődnek.')
+    # Két nagy, középre igazított gomb, térközzel a táblázat alatt (CSS: .st-key-bsp_downloads)
+    with st.container(key='bsp_downloads'):
+        _,a,b,_ = st.columns([1,2,2,1],gap='medium')
+        a.download_button('Excel letöltése',lambda: job.download('xlsx'),stem+'.xlsx',
+            mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',key=key+'_x',on_click='ignore',
+            icon=':material/table_view:',width='stretch')
+        b.download_button('PDF letöltése',lambda: job.download('pdf'),stem+'.pdf',mime='application/pdf',key=key+'_p',
+            on_click='ignore',icon=':material/picture_as_pdf:',width='stretch')
+        st.caption('Letöltéskor a kész Excel, PDF, forrás és hónapbesorolások automatikusan a Drive-ra mentődnek.')
     download_status(job)
 
 

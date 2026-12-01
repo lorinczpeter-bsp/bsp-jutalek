@@ -117,26 +117,39 @@ def show_auto_check(st, store, raw, name):
             st.session_state['auto_history_result'] = (signature, results)
         results = st.session_state['auto_history_result'][1]
         changed = [r for r in results if r.get('result', {}).get('changes')]
+        errors = [r for r in results if r.get('error')]
         # A legutóbbi hónap kész kimutatása az ellenőrzéskor jellemzően még nem készült el:
-        # ennek hiánya nem hiba, csak tájékoztatás. (Régi mezős mentés vagy hiba továbbra is jelzés.)
+        # ennek hiánya csak tájékoztatás. (Régi mezős mentés vagy hiba továbbra is jelzés.)
         latest = months[-1]
         pending = [r for r in results if r['month'] == latest and r.get('missing') and not r.get('legacy_contact')]
-        unavailable = [r for r in results if r not in pending and
-                       (r.get('missing') or r.get('error') or r.get('unknown_contacts'))]
-        if changed or unavailable:
-            parts = []
-            if changed:
-                parts.append('Eltérés: ' + ', '.join(r['month'] for r in changed))
-            if unavailable:
-                parts.append('Nem teljesen ellenőrizhető: ' + ', '.join(r['month'] for r in unavailable))
-            st.warning(' · '.join(parts))
-        else:
-            checked = [r['month'] for r in results if r not in pending]
-            st.success(('Nincs eltérés a mentett kész állapotokhoz képest: ' + ', '.join(checked) + '.')
-                       if checked else 'Nincs ellenőrizhető korábbi hónap.')
+        unavailable = [r for r in results if r not in pending and r not in errors and
+                       (r.get('missing') or r.get('unknown_contacts'))]
+        # Összefoglaló a lenyíló fejlécében; alapból csukva, csak valódi hibánál (eltérés, olvasási hiba) nyílik le.
+        summary = []
+        if changed:
+            summary.append('Eltérés: ' + ', '.join(r['month'] for r in changed))
+        if errors:
+            summary.append('Hiba: ' + ', '.join(r['month'] for r in errors))
+        if unavailable:
+            summary.append('Nem teljesen ellenőrizhető: ' + ', '.join(r['month'] for r in unavailable))
         if pending:
-            st.info(latest + ': még nincs kész kimutatás – a hónap első Excel/PDF-letöltése adja az alapot.')
-        with st.expander('Visszaellenőrzés részletei', expanded=bool(changed)):
+            summary.append(latest + ': még nincs kimutatás')
+        if not summary:
+            summary.append('nincs eltérés')
+        problem = bool(changed or errors)
+        icon = (':material/error:' if problem else ':material/warning:' if unavailable
+                else ':material/info:' if pending else ':material/check_circle:')
+        with st.expander('Visszaellenőrzés · ' + ' · '.join(summary), expanded=problem, icon=icon):
+            if changed or errors:
+                st.error(' · '.join(x for x in summary if x.startswith(('Eltérés', 'Hiba'))))
+            if unavailable:
+                st.warning('Nem teljesen ellenőrizhető: ' + ', '.join(r['month'] for r in unavailable))
+            if pending:
+                st.info(latest + ': még nincs kész kimutatás – a hónap első Excel/PDF-letöltése adja az alapot.')
+            if not (changed or errors or unavailable):
+                checked = [r['month'] for r in results if r not in pending]
+                if checked:
+                    st.success('Nincs eltérés a mentett kész állapotokhoz képest: ' + ', '.join(checked) + '.')
             for item in results:
                 month = item['month']
                 if item.get('legacy_contact'):
