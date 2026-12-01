@@ -117,7 +117,12 @@ def show_auto_check(st, store, raw, name):
             st.session_state['auto_history_result'] = (signature, results)
         results = st.session_state['auto_history_result'][1]
         changed = [r for r in results if r.get('result', {}).get('changes')]
-        unavailable = [r for r in results if r.get('missing') or r.get('error') or r.get('unknown_contacts')]
+        # A legutóbbi hónap kész kimutatása az ellenőrzéskor jellemzően még nem készült el:
+        # ennek hiánya nem hiba, csak tájékoztatás. (Régi mezős mentés vagy hiba továbbra is jelzés.)
+        latest = months[-1]
+        pending = [r for r in results if r['month'] == latest and r.get('missing') and not r.get('legacy_contact')]
+        unavailable = [r for r in results if r not in pending and
+                       (r.get('missing') or r.get('error') or r.get('unknown_contacts'))]
         if changed or unavailable:
             parts = []
             if changed:
@@ -126,7 +131,11 @@ def show_auto_check(st, store, raw, name):
                 parts.append('Nem teljesen ellenőrizhető: ' + ', '.join(r['month'] for r in unavailable))
             st.warning(' · '.join(parts))
         else:
-            st.success('Az előző három hónap mentett kész állapotaihoz képest nincs eltérés.')
+            checked = [r['month'] for r in results if r not in pending]
+            st.success(('Nincs eltérés a mentett kész állapotokhoz képest: ' + ', '.join(checked) + '.')
+                       if checked else 'Nincs ellenőrizhető korábbi hónap.')
+        if pending:
+            st.info(latest + ': még nincs kész kimutatás – a hónap első Excel/PDF-letöltése adja az alapot.')
         with st.expander('Visszaellenőrzés részletei', expanded=bool(changed)):
             for item in results:
                 month = item['month']
