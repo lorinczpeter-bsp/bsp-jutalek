@@ -55,6 +55,8 @@ h2,h3{{font-size:22px!important}}
        padding:3px 10px;border-radius:999px;margin-right:6px}}
 .kpi,[data-testid="stMetric"]{{background:#fff;border:1px solid {BORDER};border-radius:14px;padding:18px 20px;height:100%;
       display:flex;flex-direction:column;gap:8px}}
+.kpi-row{{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px;align-items:stretch;margin:0 0 4px}}
+@media (max-width:760px){{.kpi-row{{grid-template-columns:1fr}}}}
 .kpi.dark{{background:{NAVY};border-color:{NAVY};color:#fff}}
 .kpi .l,[data-testid="stMetricLabel"] p{{font-size:13px;color:{MUTED}}} .kpi.dark .l{{color:#C9D0DF}}
 .kpi .v,[data-testid="stMetricValue"]{{font-family:Montserrat,sans-serif;font-weight:700;font-size:30px;color:{NAVY};
@@ -83,9 +85,15 @@ div.stButton>button[kind="primary"],div.stDownloadButton>button{{background:{YEL
       <span class="cur">Jutalékelszámolás</span></div>
       {help_html(sugo.CIM, sugo.BEVEZETO, sugo.FEJEZETEK, sugo.LABLEC)}</div></div>""",unsafe_allow_html=True)
 
-def kpi(col,label,value,sub="",style=""):
-    col.markdown(f'<div class="kpi {style}"><span class="l">{label}</span><span class="v">{value}</span>'
-                 +(f'<span class="s">{sub}</span>' if sub else "")+'</div>',unsafe_allow_html=True)
+def kpi_html(label,value,sub="",style=""):
+    return (f'<div class="kpi {style}"><span class="l">{label}</span><span class="v">{value}</span>'
+            +(f'<span class="s">{sub}</span>' if sub else "")+'</div>')
+
+def kpi_row(*cards):
+    """KPI-dobozok egy CSS-rácsban: azonos magasság, tartalomtól függetlenül.
+    cards: (címke, érték, alcím, stílus) – az alcím és a stílus elhagyható."""
+    st.markdown(f'<div class="kpi-row" style="--n:{len(cards)}">'+"".join(kpi_html(*c) for c in cards)+'</div>',
+                unsafe_allow_html=True)
 
 brand()
 
@@ -198,8 +206,17 @@ def preview(plan):
         row[-1]=ft(row[-1])+" Ft"
         table+='<tr'+(' class="negative"' if line['negative'] else '')+'>'+''.join(cell(v,'td',i) for i,v in enumerate(row))+'</tr>'
     table+='</tbody></table></div>'
+    # Lábsor: vizuálisan lezárja a görgethető listát, így a levágott utolsó sor nem tűnik hibának
+    n=len(plan['lines'])
+    table=('<div class="cp-wrap">'+table+f'<div class="cp-foot"><span>{ft(n)} tétel'
+           +(' · a lista görgethető' if n>14 else '')+f'</span><b>Jutalék összesen: {ft(plan["total"])} Ft</b></div></div>')
     st.markdown('''<style>
-    .commission-preview{overflow:auto;max-height:650px;border-radius:8px;background:white}
+    .cp-wrap{border:1px solid #D5DAE3;border-radius:10px;overflow:hidden;background:white;
+             box-shadow:0 2px 10px rgba(42,55,86,.05)}
+    .commission-preview{overflow:auto;max-height:650px;background:white}
+    .cp-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;
+             background:#2A3756;color:#C9D0DF;font-size:13px;box-shadow:0 -6px 12px -6px rgba(42,55,86,.35)}
+    .cp-foot b{color:#F2E47D;font-weight:700;white-space:nowrap}
     .commission-preview table{width:100%;border-collapse:collapse;font-size:13px}
     .commission-preview th{position:sticky;top:0;background:#2A3756;color:white;padding:10px;z-index:1}
     .commission-preview td{padding:8px;vertical-align:top;border-bottom:1px solid #E9ECF1;min-width:80px}
@@ -290,11 +307,9 @@ with work_tab:
         unresolved=[r for r in cross if resolved_month_map[r.key] is None]
         negatives=[r for r in plan["lines"] if r["negative"]]
         with inspect_tab:
-            metrics=st.columns(3 if negatives else 2)
-            a,c=metrics[0],metrics[-1]
-            kpi(a,"Több hónapos, döntésre vár",len(unresolved),style="dark")
-            if negatives:kpi(metrics[1],"Negatív árrés",len(negatives))
-            kpi(c,"Hibás importált sor",len(errors))
+            kpi_row(("Több hónapos, döntésre vár",len(unresolved),"","dark"),
+                    *([("Negatív árrés",len(negatives))] if negatives else []),
+                    ("Hibás importált sor",len(errors)))
             st.write("")
             if errors:st.error("Hibás importált sorok: a kimutatás hiányos lehet, javítsd a forrást.");st.dataframe(pd.DataFrame(errors),hide_index=True)
             if unresolved:
@@ -330,10 +345,9 @@ with work_tab:
         st.subheader(f"{month} · {contact}")
         from html import escape
         margin=sum(dec(x["margin_huf"]) for x in plan["lines"])
-        rk=st.columns(3)
-        kpi(rk[0],"Jutalék összesen",ft(plan["total"])+" Ft",style="dark")
-        kpi(rk[1],"Elszámolt fuvarok",ft(len(plan["lines"]))+" db","A kiválasztott hónap és kapcsolattartó tételei")
-        kpi(rk[2],"Árrés extrákkal",ft(margin)+" Ft","Pozitív és negatív árrések összege; jutalék csak a pozitív tételekre.",style="hl")
+        kpi_row(("Jutalék összesen",ft(plan["total"])+" Ft","","dark"),
+                ("Elszámolt fuvarok",ft(len(plan["lines"]))+" db","A kiválasztott hónap és kapcsolattartó tételei"),
+                ("Árrés extrákkal",ft(margin)+" Ft","Pozitív és negatív árrések összege; jutalék csak a pozitív tételekre.","hl"))
         st.write("")
         for m,r in sorted(plan["rates"].items()):
             st.markdown('<div class="rate-strip"><b>MNB EUR/HUF</b> &nbsp; '+escape(m)+' havi átlag <b style="float:right">'+ft(r["rate"],2)+' Ft/EUR</b></div>',unsafe_allow_html=True)
