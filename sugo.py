@@ -9,11 +9,65 @@ BEVEZETO = (
     "Nincs havi lezárás: mindig a teljes számított jutalék látszik."
 )
 
+
+# A forrásfájl előállítása az InnoTMS-ből – a Súgó panel és a „Használat és beállítások” fül közösen használja.
+INNOTMS_OLDAL = "09-24-23 Sped - Új fuvarfeladat - Alvállalkozói fuvarok"
+
+INNOTMS_BEVEZETO = (
+    "A forrásfájl az InnoTMS **" + INNOTMS_OLDAL + "** oldaláról készül. A keresőpanelen az alábbi mezőket "
+    "kell kitölteni, minden más mező maradjon üresen, illetve „:: Mindegy ::” / „:: válassz ::” értéken."
+)
+
+INNOTMS_MEZOK = [
+    ("Fuvarfeladat opciók", [
+        ("Számlakiállító", "Bábolna Sped Kft."),
+        ("Számlázottak", "Kiszámlázott"),
+        ("Megbízás pénzügyi teljesítés állapota", "Teljesítve"),
+        ("Törölt és sztornózott fuvarok mutatása", "Nem"),
+        ("Fuvart felvitte", ":: Mindegy :: (senki nincs kijelölve)"),
+    ]),
+    ("Részfeladat opciók", [
+        ("Alvállalkozói saját kapcsolattartó", ":: Mindegy :: – mindegyik fuvarszervező kell, a szűrés az appban történik"),
+    ]),
+    ("Állomás opciók", [
+        ("Első állomás -tól", "az elszámolási hónapnál legalább 12 hónappal korábbi dátum, 00:00 "
+                              "(pl. 2026-11-es elszámoláshoz legkésőbb 2025-11-01 00:00)"),
+        ("Első állomás -ig", "üresen"),
+    ]),
+    ("Megjelenítés", [
+        ("Oszlopok", "a szokásos oszlopkészlet; benne legyen a Fuvarszám, a Teljesítés időpontja, az Árrés extra "
+                     "számlasorokkal (állapot szerint) a pénznemével és az Alvállalkozói saját kapcsolattartó"),
+        ("Rendezés elv / iránya", "Fuvarszám / Növekvő"),
+        ("Összesítő táblázat / valuta", "Látszik / EUR"),
+    ]),
+]
+
+INNOTMS_ZARAS = [
+    "**Listázás**, majd a Keresés sáv **letöltés** ikonjával mentsd az Excelt (xlsx).",
+    "A fájlt változtatás nélkül töltsd fel a **Kimutatás készítése** fül **Forrásfájl** részébe.",
+]
+
+INNOTMS_MIERT = (
+    "**Miért 12 hónap?** A **Jutalékelemzés** csak azokat a hónapokat tudja megmutatni, amelyek benne vannak a "
+    "forrásban, és a több hónapra eső fuvarok, valamint az előző 3 hónap visszaellenőrzése is teljes adatot igényel. "
+    "Rövidebb időszaknál a korábbi hónapok hiányosak, a visszaellenőrzés pedig hiányzó fuvarokat jelezhet."
+)
+
+
+def innotms_pontok():
+    """A kitöltendő mezők „**Mező**: érték” pontokként (csoportnévvel)."""
+    out = []
+    for csoport, mezok in INNOTMS_MEZOK:
+        out.append(f"**{csoport}** – " + "; ".join(f"**{m}**: {v}" for m, v in mezok))
+    return out
+
 FEJEZETEK = [
     {
         "cim": "Tipikus menet",
         "szamozott": True,
         "pontok": [
+            "Készítsd el a forrásfájlt az InnoTMS-ből (lásd: **Forrásfájl az InnoTMS-ből**), legalább 12 hónapra "
+            "visszamenőleg.",
             "A **Kimutatás készítése** fülön töltsd fel a teljes, több hónapot és minden fuvarszervezőt tartalmazó "
             "fuvarlistát (xlsx, Fuvarlista munkalappal).",
             "Az app visszatölti a mentett hónapdöntéseket, és ellenőrzi az előző három naptári hónapot.",
@@ -21,6 +75,12 @@ FEJEZETEK = [
             "fuvarokat.",
             "Töltsd le az **Excelt vagy a PDF-et**. Letöltéskor a kész állapot automatikusan a Drive-ra mentődik.",
         ],
+    },
+    {
+        "cim": "Forrásfájl az InnoTMS-ből",
+        "tipus": "InnoTMS",
+        "szoveg": INNOTMS_BEVEZETO,
+        "pontok": innotms_pontok() + INNOTMS_ZARAS + [INNOTMS_MIERT],
     },
     {
         "cim": "Számítás",
@@ -67,6 +127,7 @@ FEJEZETEK = [
         "tipus": "fül",
         "pontok": [
             "Kiválasztott **fuvarszervezők** és **elszámolási hónapok** jutaléka (alapból az utolsó 3 lezárt hónap).",
+            "Csak a forrásfájlban szereplő hónapok választhatók: ezért javasolt legalább **12 hónapos** InnoTMS-export.",
             "A kiválasztott hónapok **összege** és **havi átlaga** (az üres hónapok is számítanak a nevezőben).",
             "Havi jutalék fuvarszervezőnként oszlop- és vonaldiagramon, havi értékek és fuvarszervezőnkénti összeg "
             "táblázatban.",
@@ -77,7 +138,7 @@ FEJEZETEK = [
         "cim": "Használat és beállítások",
         "tipus": "fül",
         "pontok": [
-            "Rövid használati útmutató és a számítás szabályai.",
+            "Rövid használati útmutató, a forrásfájl InnoTMS-beállításai és a számítás szabályai.",
             "**Árfolyam kézi rögzítése**: csak ha az automatikus MNB-lekérdezés nem sikerült. Lezárt hónap, pontos "
             "árfolyam, forrás és indoklás kell; a mentett árfolyam nem írható felül.",
         ],

@@ -227,8 +227,18 @@ def preview(plan):
     if not plan['lines']:st.info("Nincs tétel a kiválasztott hónaphoz és kapcsolattartóhoz.")
 
 with help_tab:
+    st.subheader("Forrásfájl az InnoTMS-ből")
+    st.markdown(sugo.INNOTMS_BEVEZETO)
+    st.markdown('<style>.st-key-innotms_fields table{width:100%}.st-key-innotms_fields td:first-child{white-space:nowrap}</style>',
+                unsafe_allow_html=True)
+    with st.container(key="innotms_fields"):
+        st.table(pd.DataFrame([{"Csoport":g,"Mező":m,"Érték":v} for g,mezok in sugo.INNOTMS_MEZOK for m,v in mezok])
+                 .set_index("Csoport"))
+    st.markdown("\n".join(f"{i}. {t}" for i,t in enumerate(sugo.INNOTMS_ZARAS,1)))
+    st.info(sugo.INNOTMS_MIERT)
     st.subheader("Első használat")
     st.markdown("""
+1. Készítsd el a forrásfájlt az InnoTMS-ből legalább 12 hónapra visszamenőleg (lásd fent).
 1. Töltsd fel a teljes, több hónapot és minden fuvarszervezőt tartalmazó fuvarlistát.
 2. A rendszer visszatölti a mentett hónapdöntéseket, és ellenőrzi az előző három naptári hónapot.
 3. Válassz hónapot és fuvarszervezőt. Rendezd a még eldöntetlen hónapbesorolásokat.
